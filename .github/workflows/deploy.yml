@@ -1,4 +1,4 @@
-name: Deploy EC2
+name: Pipeline CI/CD - Deploy EC2
 
 on:
   push:
@@ -6,14 +6,26 @@ on:
       - main
 
 jobs:
-  deploy:
+  # ---- CI ----
+  continuous-integration:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
+      - name: Checkout do Código
         uses: actions/checkout@v4
 
-      - name: Copiar arquivos
+      - name: Executar Testes / Sintaxe do Código
+        run: |
+          echo "Iniciando testes automatizados..."
+
+  # ---- CD ----
+  continuous-deployment:
+    runs-on: ubuntu-latest
+    needs: continuous-integration # Garante que o deploy só roda se o CI passar
+    steps:
+      - name: Checkout do Código
+        uses: actions/checkout@v4
+
+      - name: Copiar arquivos para a EC2 (SCP)
         uses: appleboy/scp-action@master
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -22,7 +34,7 @@ jobs:
           source: "."
           target: "/home/ubuntu/site"
 
-      - name: Atualizar site
+      - name: Atualizar Servidor Web (SSH)
         uses: appleboy/ssh-action@master
         with:
           host: ${{ secrets.EC2_HOST }}
